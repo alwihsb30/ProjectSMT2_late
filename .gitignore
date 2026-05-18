@@ -1,0 +1,16 @@
+# File kompilasi Java
+*.class
+bin/
+out/
+build/
+
+# Konfigurasi spesifik
+.metadata/
+.classpath
+.project
+.settings/
+.idea/
+*.iml
+
+# File log atau cache
+*.log
