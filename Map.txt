@@ -1,0 +1,7 @@
+Draft struktur package perpustakaan:
+- model
+- dao
+- service
+- util
+- view
+- main

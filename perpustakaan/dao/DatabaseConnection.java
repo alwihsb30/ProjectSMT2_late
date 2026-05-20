@@ -14,6 +14,17 @@ public class DatabaseConnection {
     private DatabaseConnection() {}
     
     public static Connection getConnection() {
-
-    // TODO: lengkapi method dan validasi lanjutan
+        try {
+            if (connection == null || connection.isClosed()) {
+                Class.forName("com.mysql.cj.jdbc.Driver");
+                connection = DriverManager.getConnection(URL, USER, PASS);
+            }
+        } catch (SQLException | ClassNotFoundException e) {
+            System.err.println("Gagal terhubung ke Database MySQL!");
+            // Melempar error agar aplikasi berhenti daripada menghasilkan NullPointerException di DAO
+            throw new RuntimeException(e); 
+        }
+            
+        return connection;
+    }
 }
