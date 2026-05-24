@@ -76,6 +76,67 @@ public class BukuDAO implements BaseDAO<Buku, String> {
 
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
+                    bukuDitemukan = new Buku.Builder()
+                            .kodeEksemplar(rs.getString("kode_eksemplar"))
+                            .judul(rs.getString("judul"))
+                            .pengarang(rs.getString("pengarang"))
+                            .penerbit(rs.getString("penerbit"))
+                            .tempatTerbit(rs.getString("tempat_terbit"))
+                            .status(StatusItem.valueOf(rs.getString("status")))
+                            .build();
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Gagal mencari buku: " + e.getMessage());
+            System.err.println("Error Query: " + sql);
+            e.printStackTrace();
+        }
 
-    // TODO: lengkapi method dan validasi lanjutan
+        return bukuDitemukan; 
+    }
+
+    @Override
+    public void ubah(Buku item) {
+        // PERBAIKAN: Melanjutkan kueri UPDATE Anda yang terputus
+        String sql = "UPDATE buku SET judul=?, pengarang=?, penerbit=?, tempat_terbit=?, status=? WHERE kode_eksemplar=?";
+        
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, item.getJudul());
+            pstmt.setString(2, item.getPengarang());
+            pstmt.setString(3, item.getPenerbit());
+            pstmt.setString(4, item.getTempatTerbit());
+            pstmt.setString(5, item.getStatus().name());
+            pstmt.setString(6, item.getKodeEksemplar());
+            
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            System.err.println("Gagal ubah buku: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public void hapus(String id) {
+        // PERBAIKAN: Menggunakan kode_eksemplar sesuai ERD dan menambahkan try-with-resources
+        String sql = "DELETE FROM buku WHERE kode_eksemplar=?";
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, id);
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+             System.err.println("Gagal hapus buku: " + e.getMessage());
+        }
+    }
+
+    // Ekstra: Metode ini sangat cerdas! Akan sangat berguna nanti untuk TransaksiBuku
+    public void ubahStatus(String kodeEksemplar, StatusItem status) {
+        String sql = "UPDATE buku SET status=? WHERE kode_eksemplar=?";
+        
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, status.name());
+            pstmt.setString(2, kodeEksemplar);
+            
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            System.err.println("Error ubah status buku: " + e.getMessage());
+        }
+    }
 }
