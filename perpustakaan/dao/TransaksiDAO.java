@@ -113,6 +113,119 @@ public class TransaksiDAO implements BaseDAO<TransaksiBuku, Integer> {
             System.err.println("Gagal cari transaksi: " + e.getMessage());
         }
         return null;
+    }
 
-    // TODO: lengkapi method dan validasi lanjutan
+    @Override
+    public void ubah(TransaksiBuku item) {
+        // PERBAIKAN: Masukkan kolom tanggal_pinjam dan tgl_harus_kembali ke dalam UPDATE kueri
+        String sql = "UPDATE transaksi_buku SET id_anggota = ?, kode_eksemplar = ?, nik = ?, tanggal_pinjam = ?, tgl_harus_kembali = ?, tanggal_kembali = ?, status = ? WHERE id_transaksi = ?";
+        
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, item.getAnggota().getId());
+            pstmt.setString(2, item.getBuku().getKodeEksemplar());
+            pstmt.setString(3, item.getPetugas().getId());
+            pstmt.setDate(4, new java.sql.Date(item.getTanggalPinjam().getTime()));
+            pstmt.setDate(5, new java.sql.Date(item.getTanggalHarusKembali().getTime()));
+            
+            if (item.getTanggalKembali() != null) {
+                pstmt.setDate(6, new java.sql.Date(item.getTanggalKembali().getTime()));
+            } else {
+                pstmt.setNull(6, java.sql.Types.DATE);
+            }
+            
+            pstmt.setString(7, item.getStatus().name());
+            pstmt.setInt(8, item.getIdTransaksi());
+
+            pstmt.executeUpdate();
+            
+            // Sinkronisasi status fisik buku di database
+            bukuDAO.ubahStatus(item.getBuku().getKodeEksemplar(), item.getBuku().getStatus());
+
+        } catch (SQLException e) {
+            System.err.println("Gagal ubah transaksi: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public void hapus(Integer id) {
+        String sql = "DELETE FROM transaksi_buku WHERE id_transaksi=?";
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, id);
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            System.err.println("Gagal hapus transaksi: " + e.getMessage());
+        }
+    }
+
+    // --- METODE PENCARIAN SPESIFIK & HELPER ---
+
+    public List<TransaksiBuku> ambilRiwayat(String idAgt) {
+        // PERBAIKAN: Menggunakan Kueri SQL jauh lebih cepat daripada melooping semua data
+        List<TransaksiBuku> riwayat = new ArrayList<>();
+        String sql = "SELECT * FROM transaksi_buku WHERE id_anggota = ?";
+        
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, idAgt);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    riwayat.add(rakitObjekTransaksi(rs));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Gagal ambil riwayat: " + e.getMessage());
+        }
+        return riwayat;
+    }
+
+    public TransaksiBuku cariTransaksiAktif(String idAgt, String kodeEks) {
+        // PERBAIKAN: Optimalisasi performa menggunakan Kueri spesifik di database
+        String sql = "SELECT * FROM transaksi_buku WHERE id_anggota = ? AND kode_eksemplar = ? AND status = 'AKTIF'";
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, idAgt);
+            pstmt.setString(2, kodeEks);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return rakitObjekTransaksi(rs);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Gagal cari transaksi aktif: " + e.getMessage());
+        }
+        return null;
+    }
+    
+    // Helper Method (Memusatkan logika perakitan relasi objek agar kode tidak diulang-ulang)
+    private TransaksiBuku rakitObjekTransaksi(ResultSet rs) throws SQLException {
+        Anggota anggota = anggotaDAO.ambilBerdasarkanId(rs.getString("id_anggota"));
+        Buku buku = bukuDAO.ambilBerdasarkanId(rs.getString("kode_eksemplar"));
+        Petugas petugas = petugasDAO.ambilBerdasarkanId(rs.getString("nik")); // atau id_petugas sesuai perbaikan sebelumnya
+
+        TransaksiBuku tb = new TransaksiBuku(
+            rs.getInt("id_transaksi"), anggota, buku, petugas,
+            rs.getDate("tanggal_pinjam"), rs.getDate("tgl_harus_kembali")
+        );
+
+        // PERBAIKAN 1: Ambil tanggal kembali secara aman
+        java.sql.Date tglKembaliDb = rs.getDate("tanggal_kembali");
+        if (tglKembaliDb != null) {
+            // Gunakan reflection atau buat setter jika status perlu dipaksa, 
+            // atau gunakan metode selesaikanTransaksi secara hati-hati hanya jika data valid
+            tb.selesaikanTransaksi(new java.util.Date(tglKembaliDb.getTime()));
+        }
+
+        // PERBAIKAN 2: TIMPA status objek dengan STATUS ASLI yang ada di kolom database!
+        String statusDb = rs.getString("status");
+        if (statusDb != null) {
+            try {
+                // Kita bypass status otomatisnya dengan status riil dari database
+                java.lang.reflect.Field fieldStatus = TransaksiBuku.class.getDeclaredField("status");
+                fieldStatus.setAccessible(true);
+                fieldStatus.set(tb, perpustakaan.model.StatusTransaksi.valueOf(statusDb));
+            } catch (Exception e) {
+                System.err.println("Gagal memetakan status dari DB: " + e.getMessage());
+            }
+        }
+
+        return tb;
+    }
 }
