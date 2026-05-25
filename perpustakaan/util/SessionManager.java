@@ -12,6 +12,18 @@ public class SessionManager {
         if (instance == null) {
             instance = new SessionManager();
         }
+        return instance;
+    }
 
-    // TODO: lengkapi method dan validasi lanjutan
+    public void setPetugasAktif(Petugas p) {
+        this.petugasAktif = p;
+    }
+
+    public Petugas getPetugasAktif() {
+        return petugasAktif;
+    }
+
+    public void clearSession() {
+        this.petugasAktif = null;
+    }
 }
