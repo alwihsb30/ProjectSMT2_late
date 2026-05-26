@@ -78,6 +78,77 @@ public class PerpustakaanService {
             return true;
         }
         return false;
+    }
 
-    // TODO: lengkapi method dan validasi lanjutan
+    public double hitungDendaPeminjaman(int idTrn) {
+        // Langsung cari berdasarkan ID (Optimalisasi Performa)
+        TransaksiBuku t = transaksiDAO.ambilBerdasarkanId(idTrn);
+
+        if (t != null) {
+            Date aktualKembali = t.getTanggalKembali();
+            // Jika belum dikembalikan, gunakan tanggal hari ini untuk simulasi denda sementara
+            if (aktualKembali == null) {
+                aktualKembali = new Date(); 
+            }
+
+            long selisih = aktualKembali.getTime() - t.getTanggalHarusKembali().getTime();
+            long hari = selisih / (1000 * 60 * 60 * 24);
+
+            if (hari > 0) {
+                return hari * 5000; // Denda Rp 5.000 per hari keterlambatan
+            }
+        }
+        return 0;
+    }
+
+    // ==========================================
+    // DELEGASI CRUD BUKU
+    // ==========================================
+
+    public void tambahBuku(Buku buku) {
+        if (buku.getJudul().isEmpty()) {
+            throw new IllegalArgumentException("Judul tidak boleh kosong"); // Lebih tepat dari Error
+        }
+        bukuDAO.tambah(buku);
+    }
+
+    public void ubahBuku(Buku buku) { bukuDAO.ubah(buku); }
+    public void hapusBuku(String kodeEksemplar) { bukuDAO.hapus(kodeEksemplar); }
+    public List<Buku> ambilSemuaBuku() { return bukuDAO.ambilSemua(); }
+    public Buku cariBuku(String kodeEksemplar) { return bukuDAO.ambilBerdasarkanId(kodeEksemplar); }
+
+    // ==========================================
+    // DELEGASI CRUD ANGGOTA
+    // ==========================================
+
+    public void tambahAnggota(Anggota anggota) { anggotaDAO.tambah(anggota); }
+    public void ubahAnggota(Anggota anggota) { anggotaDAO.ubah(anggota); }
+    public void hapusAnggota(String idAnggota) { anggotaDAO.hapus(idAnggota); }
+    public List<Anggota> ambilSemuaAnggota() { return anggotaDAO.ambilSemua(); }
+    public Anggota cariAnggota(String idAnggota) { return anggotaDAO.ambilBerdasarkanId(idAnggota); }
+
+    // ==========================================
+    // DELEGASI CRUD PETUGAS
+    // ==========================================
+
+    public boolean loginPetugas(String username, String password) {
+        // Asumsi: Di tugas mandiri PetugasDAO, Anda sudah menambahkan validasiLogin()
+        // Jika belum, Anda bisa menambahkannya nanti.
+        return petugasDAO.validasiLogin(username, password);
+    }
+
+    public void tambahPetugas(Petugas petugas) { petugasDAO.tambah(petugas); }
+    public void ubahPetugas(Petugas petugas) { petugasDAO.ubah(petugas); }
+    public void hapusPetugas(String idPetugas) { petugasDAO.hapus(idPetugas); }
+    public List<Petugas> ambilSemuaPetugas() { return petugasDAO.ambilSemua(); }
+    public Petugas cariPetugas(String idPetugas) { return petugasDAO.ambilBerdasarkanId(idPetugas); }
+
+    // ==========================================
+    // DELEGASI TRANSAKSI READ-ONLY
+    // ==========================================
+
+    public List<TransaksiBuku> ambilSemuaTransaksi() { return transaksiDAO.ambilSemua(); }
+    public List<TransaksiBuku> ambilRiwayatTransaksiAnggota(String idAnggota) { 
+        return transaksiDAO.ambilRiwayat(idAnggota); 
+    }
 }
