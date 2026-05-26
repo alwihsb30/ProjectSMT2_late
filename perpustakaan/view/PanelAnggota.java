@@ -89,6 +89,87 @@ public class PanelAnggota extends AbstractCRUDPanel<Anggota> {
     @Override
     protected void bersihkanForm() {
         txtIdAnggota.setText("");
+        txtIdAnggota.setEditable(true); // Buka kembali kuncian ID Anggota
+        txtNama.setText("");
+        txtAngkatan.setText("");
+        txtFakultas.setText("");
+        txtDepartmen.setText("");
+        txtProdi.setText("");
+        txtSeleksiMasuk.setText("");
+        cbStrata.setSelectedIndex(0);
+        
+        tabelData.clearSelection();
+    }
 
-    // TODO: lengkapi method dan validasi lanjutan
+    @Override
+    protected void isiFormDariTabel(int row) {
+        txtIdAnggota.setText(tableModel.getValueAt(row, 0).toString());
+        txtIdAnggota.setEditable(false); // KUNCI ID Anggota agar tidak diubah saat Update
+        
+        txtNama.setText(tableModel.getValueAt(row, 1).toString());
+        txtAngkatan.setText(tableModel.getValueAt(row, 2).toString());
+        txtFakultas.setText(tableModel.getValueAt(row, 3).toString());
+        txtDepartmen.setText(tableModel.getValueAt(row, 4).toString());
+        cbStrata.setSelectedItem(tableModel.getValueAt(row, 5).toString());
+        txtProdi.setText(tableModel.getValueAt(row, 6).toString());
+        txtSeleksiMasuk.setText(tableModel.getValueAt(row, 7).toString());
+    }
+
+    private void setupActionListenersAnggota() {
+        // Aksi Tambah
+        btnTambah.addActionListener(e -> {
+            // Validasi sederhana
+            if(txtIdAnggota.getText().trim().isEmpty()) {
+                JOptionPane.showMessageDialog(this, "ID Anggota tidak boleh kosong!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            
+            Anggota a = new Anggota(
+                    txtIdAnggota.getText(), txtNama.getText(), txtAngkatan.getText(),
+                    txtFakultas.getText(), txtDepartmen.getText(),
+                    ((String) cbStrata.getSelectedItem()),
+                    txtProdi.getText(), txtSeleksiMasuk.getText()
+            );
+
+            service.tambahAnggota(a);
+            loadData();
+            bersihkanForm();
+        });
+
+        // Aksi Ubah (Update)
+        btnUbah.addActionListener(e -> {
+            if (tabelData.getSelectedRow() == -1) {
+                JOptionPane.showMessageDialog(this, "Pilih data yang ingin diubah terlebih dahulu!");
+                return;
+            }
+
+            Anggota a = new Anggota(
+                    txtIdAnggota.getText(), // Menggunakan ID lama yang sedang dikunci
+                    txtNama.getText(), txtAngkatan.getText(),
+                    txtFakultas.getText(), txtDepartmen.getText(),
+                    ((String) cbStrata.getSelectedItem()),
+                    txtProdi.getText(), txtSeleksiMasuk.getText()
+            );
+
+            service.ubahAnggota(a);
+            loadData();
+            bersihkanForm();
+        });
+
+        // Aksi Hapus (Delete)
+        btnHapus.addActionListener(e -> {
+            if (tabelData.getSelectedRow() == -1) {
+                JOptionPane.showMessageDialog(this, "Pilih data yang ingin dihapus terlebih dahulu!");
+                return;
+            }
+
+            int confirm = JOptionPane.showConfirmDialog(this, "Yakin ingin menghapus Anggota ini?", "Konfirmasi", JOptionPane.YES_NO_OPTION);
+            if (confirm == JOptionPane.YES_OPTION) {
+                String idAnggota = txtIdAnggota.getText();
+                service.hapusAnggota(idAnggota);
+                loadData();
+                bersihkanForm();
+            }
+        });
+    }
 }
