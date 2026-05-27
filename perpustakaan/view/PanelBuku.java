@@ -78,6 +78,83 @@ public class PanelBuku extends AbstractCRUDPanel<Buku> {
 
     @Override
     protected void bersihkanForm() {
+        txtKodeEksemplar.setText("");
+        txtKodeEksemplar.setEditable(true); // Buka kembali kuncian ID
+        txtJudul.setText("");
+        txtPengarang.setText("");
+        txtPenerbit.setText("");
+        txtTempatTerbit.setText("");
+        cbStatus.setSelectedIndex(0);
 
-    // TODO: lengkapi method dan validasi lanjutan
+        tabelData.clearSelection();
+    }
+
+    @Override
+    protected void isiFormDariTabel(int row) {
+        txtKodeEksemplar.setText(tableModel.getValueAt(row, 0).toString());
+        txtKodeEksemplar.setEditable(false); // KUNCI Kode Eksemplar agar tidak diubah saat Update
+
+        txtJudul.setText(tableModel.getValueAt(row, 1).toString());
+        txtPengarang.setText(tableModel.getValueAt(row, 2).toString());
+        txtPenerbit.setText(tableModel.getValueAt(row, 3).toString());
+        txtTempatTerbit.setText(tableModel.getValueAt(row, 4).toString());
+        cbStatus.setSelectedItem(tableModel.getValueAt(row, 5).toString());
+    }
+
+    private void setupActionListenersBuku() {
+        btnTambah.addActionListener(e -> {
+            if (txtKodeEksemplar.getText().trim().isEmpty() || txtJudul.getText().trim().isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Kode Eksemplar dan Judul tidak boleh kosong!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            Buku b = new Buku.Builder()
+                    .kodeEksemplar(txtKodeEksemplar.getText())
+                    .judul(txtJudul.getText())
+                    .pengarang(txtPengarang.getText())
+                    .penerbit(txtPenerbit.getText())
+                    .tempatTerbit(txtTempatTerbit.getText())
+                    .status(StatusItem.valueOf((String) cbStatus.getSelectedItem()))
+                    .build();
+
+            service.tambahBuku(b);
+            loadData();
+            bersihkanForm();
+        });
+
+        btnUbah.addActionListener(e -> {
+            if (tabelData.getSelectedRow() == -1) {
+                JOptionPane.showMessageDialog(this, "Pilih data buku yang ingin diubah terlebih dahulu!");
+                return;
+            }
+
+            Buku b = new Buku.Builder()
+                    .kodeEksemplar(txtKodeEksemplar.getText()) // Menggunakan ID lama yang sedang dikunci
+                    .judul(txtJudul.getText())
+                    .pengarang(txtPengarang.getText())
+                    .penerbit(txtPenerbit.getText())
+                    .tempatTerbit(txtTempatTerbit.getText())
+                    .status(StatusItem.valueOf((String) cbStatus.getSelectedItem()))
+                    .build();
+
+            service.ubahBuku(b);
+            loadData();
+            bersihkanForm();
+        });
+
+        btnHapus.addActionListener(e -> {
+            if (tabelData.getSelectedRow() == -1) {
+                JOptionPane.showMessageDialog(this, "Pilih data buku yang ingin dihapus terlebih dahulu!");
+                return;
+            }
+
+            int confirm = JOptionPane.showConfirmDialog(this, "Yakin ingin menghapus Buku ini?", "Konfirmasi", JOptionPane.YES_NO_OPTION);
+            if (confirm == JOptionPane.YES_OPTION) {
+                String kode = txtKodeEksemplar.getText();
+                service.hapusBuku(kode);
+                loadData();
+                bersihkanForm();
+            }
+        });
+    }
 }
