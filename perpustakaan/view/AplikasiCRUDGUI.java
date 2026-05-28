@@ -27,6 +27,27 @@ public class AplikasiCRUDGUI extends JPanel {
 
         panelBuku = new PanelBuku(service);
         panelAnggota = new PanelAnggota(service);
+        panelPetugas = new PanelPetugas(service); // Mengasumsikan kelas ini telah Anda selesaikan
+        panelTransaksi = new PanelTransaksi(service);
 
-    // TODO: lengkapi method dan validasi lanjutan
+        tabbedPane.addTab("Buku", panelBuku);
+        tabbedPane.addTab("Anggota", panelAnggota);
+        tabbedPane.addTab("Petugas", panelPetugas);
+        tabbedPane.addTab("Transaksi", panelTransaksi);
+
+        add(tabbedPane, BorderLayout.CENTER);
+    }
+
+    private void setupTabSync() {
+        // Memicu pembaruan data secara otomatis saat pengguna berpindah tab
+        tabbedPane.addChangeListener(e -> {
+            int selectedIndex = tabbedPane.getSelectedIndex();
+            java.awt.Component selectedPanel = tabbedPane.getComponentAt(selectedIndex);
+            
+            if (selectedPanel instanceof AbstractCRUDPanel) {
+                // Mensimulasikan klik tombol refresh pada panel yang sedang aktif
+                ((AbstractCRUDPanel<?>) selectedPanel).btnRefresh.doClick();
+            }
+        });
+    }
 }
