@@ -1,7 +1,438 @@
-Draft struktur package perpustakaan:
-- model
-- dao
-- service
-- util
-- view
-- main
+========================================================================================
+                          PACKAGE: perpustakaan.model
+========================================================================================
+
+<<Enum>>                                          <<Enum>>
++-----------------------+                         +-----------------------+
+|      StatusItem       |                         |    StatusTransaksi    |
++-----------------------+                         +-----------------------+
+| + TERSEDIA            |                         | + AKTIF               |
+| + DIPINJAM            |                         | + SELESAI             |
+| + HILANG              |                         | + TERLAMBAT           |
+| + RUSAK               |                         +-----------------------+
++-----------------------+
+
+<<Abstract>>                                      <<Interface>>
++-----------------------------------+             +-----------------------+
+|               Orang               |             |     DapatDipinjam     |
++-----------------------------------+             +-----------------------+
+| # id: String                      |             | + pinjam(): void      |
+| # nama: String                    |             | + kembalikan(): void  |
++-----------------------------------+             +-----------------------+
+| + Orang(id: Str, nama: Str)       |                        ^
+| + getId(): String                 |                        | <<implements>>
+| + getNama(): String               |                        |
++-----------------------------------+             +-----------------------------------+
+                 ^                                |               Buku                |
+                 | <<extends>>                    +-----------------------------------+
+       +---------+---------+                      | - kodeEksemplar: String           |
+       |                   |                      | - judul: String                   |
++---------------+   +---------------+             | - pengarang: String               |
+|    Anggota    |   |    Petugas    |             | - penerbit: String                |
++---------------+   +---------------+             | - tempatTerbit: String            |
+| - angkatan    |   | - noHp        |             | - status: StatusItem              |
+| - fakultas    |   | - username    |             +-----------------------------------+
+| - departemen  |   | - password    |             | - Buku(builder: Builder)          |
+| - strata      |   +---------------+             | + pinjam(): void <<override>>     |
+| - prodi       |   | + Petugas(id, |             | + kembalikan(): void <<override>> |
+| - seleksiMasuk|   |     nm, noHp, |             | + getKodeEksemplar(): String      |
++---------------+   |     usr, pwd) |             | + getJudul(): String              |
+| + Anggota(id, |   | + getNoHp()   |             | + getPengarang(): String          |
+|     nm, akt,  |   | + getUsr()    |             | + getPenerbit(): String           |
+|     fak, dep, |   | + getPwd()    |             | + getTempatTerbit(): String       |
+|     str, prd, |   +---------------+             | + getStatus(): StatusItem         |
+|     sel)      |                                 +-----------------------------------+
+| + getAkt()    |                                                ^
+| + getFak()    |                                                | <<inner class>>
+| + getDep()    |                                 +-----------------------------------+
+| + getStr()    |                                 |           Buku.Builder            |
+| + getPrd()    |                                 +-----------------------------------+
+| + getSel()    |                                 | - kodeEksemplar: String           |
++---------------+                                 | - judul: String                   |
+                                                  | - pengarang: String               |
+                                                  | - penerbit: String                |
+                                                  | - tempatTerbit: String            |
+                                                  | - status: StatusItem              |
+                                                  +-----------------------------------+
+                                                  | + kodeEksemplar(k: Str): Builder  |
+                                                  | + judul(j: Str): Builder          |
+                                                  | + pengarang(p: Str): Builder      |
+                                                  | + penerbit(p: Str): Builder       |
+                                                  | + tempatTerbit(t: Str): Builder   |
+                                                  | + status(s: StatusItem): Builder  |
+                                                  | + build(): Buku                   |
+                                                  +-----------------------------------+
+
+========================================================================================
+                          RELASI TRANSAKSIONAL (COMPOSITION)
+========================================================================================
+
++--------------------------------------------------------------------------------------+
+|                                    TransaksiBuku                                     |
++--------------------------------------------------------------------------------------+
+| - idTransaksi: int                                                                   |
+| - anggota: Anggota                                                                   |
+| - buku: Buku                                                                         |
+| - petugas: Petugas                                                                   |
+| - tanggalPinjam: Date                                                                |
+| - tanggalHarusKembali: Date                                                          |
+| - tanggalKembali: Date                                                               |
+| - status: StatusTransaksi                                                            |
++--------------------------------------------------------------------------------------+
+| + TransaksiBuku(id: int, agt: Anggota, bk: Buku, ptg: Petugas,                       |
+|                 tglPinjam: Date, tglHarusKembali: Date)                              |
+| + selesaikanTransaksi(tglKembali: Date): void                                        |
+| + getIdTransaksi(): int                                                              |
+| + getAnggota(): Anggota                                                              |
+| + getBuku(): Buku                                                                    |
+| + getPetugas(): Petugas                                                              |
+| + getTanggalPinjam(): Date                                                           |
+| + getTanggalHarusKembali(): Date                                                     |
+| + getTanggalKembali(): Date                                                          |
+| + getStatus(): StatusTransaksi                                                       |
++--------------------------------------------------------------------------------------+
+
+
+========================================================================================
+                          PACKAGE: perpustakaan.dao
+========================================================================================
+
+<<Singleton>>
++--------------------------------------------------------------------------------------+
+|                                 DatabaseConnection                                   |
++--------------------------------------------------------------------------------------+
+| - static URL: String                                                                 |
+| - static USER: String                                                                |
+| - static PASS: String                                                                |
+| - static connection: Connection                                                      |
++--------------------------------------------------------------------------------------+
+| - DatabaseConnection() <<private constructor>>                                       |
+| + static getConnection(): Connection                                                 |
++--------------------------------------------------------------------------------------+
+
+<<Interface>>
++--------------------------------------------------------------------------------------+
+|                                   BaseDAO<T, ID>                                     | <<Generics Ganda>>
++--------------------------------------------------------------------------------------+
+| + tambah(item: T): void                                                              |
+| + ambilSemua(): List<T>                                                              |
+| + ubah(item: T): void                                                                |
+| + hapus(id: ID): void                                                                |
++--------------------------------------------------------------------------------------+
+           ^
+           | <<implements>>
+           |
++--------------------------------------------------------------------------------------+
+|                                       BukuDAO                                        | <<implements BaseDAO<Buku, String>>>
++--------------------------------------------------------------------------------------+
+| - conn: Connection                                                                   |
++--------------------------------------------------------------------------------------+
+| + BukuDAO()                                                                          |
+| + tambah(item: Buku): void <<override>>                                              |
+| + ambilSemua(): List<Buku> <<override>>                                              |
+| + ubah(item: Buku): void <<override>>                                                |
+| + hapus(id: String): void <<override>>                                               |
+| + cariBuku(kodeEksemplar: String): Buku                                              |
+| + ubahStatus(kodeEksemplar: String, status: StatusItem): void                        |
++--------------------------------------------------------------------------------------+
+
++--------------------------------------------------------------------------------------+
+|                                     AnggotaDAO                                       | <<implements BaseDAO<Anggota, String>>>
++--------------------------------------------------------------------------------------+
+| - conn: Connection                                                                   |
++--------------------------------------------------------------------------------------+
+| + AnggotaDAO()                                                                       |
+| + tambah(item: Anggota): void <<override>>                                           |
+| + ambilSemua(): List<Anggota> <<override>>                                           |
+| + ubah(item: Anggota): void <<override>>                                             |
+| + hapus(id: String): void <<override>>                                               |
+| + cariAnggota(idAnggota: String): Anggota                                            |
++--------------------------------------------------------------------------------------+
+
++--------------------------------------------------------------------------------------+
+|                                     PetugasDAO                                       | <<implements BaseDAO<Petugas, String>>>
++--------------------------------------------------------------------------------------+
+| - conn: Connection                                                                   |
++--------------------------------------------------------------------------------------+
+| + PetugasDAO()                                                                       |
+| + tambah(item: Petugas): void <<override>>                                           |
+| + ambilSemua(): List<Petugas> <<override>>                                           |
+| + ubah(item: Petugas): void <<override>>                                             |
+| + hapus(id: String): void <<override>>                                               |
+| + cariPetugas(idPetugas: String): Petugas                                            |
+| + validasiLogin(username: String, password: String): boolean                         |
++--------------------------------------------------------------------------------------+
+
++--------------------------------------------------------------------------------------+
+|                                    TransaksiDAO                                      | <<implements BaseDAO<TransaksiBuku, Integer>>>
++--------------------------------------------------------------------------------------+
+| - conn: Connection                                                                   |
++--------------------------------------------------------------------------------------+
+| + TransaksiDAO()                                                                     |
+| + tambah(item: TransaksiBuku): void <<override>>                                     |
+| + ambilSemua(): List<TransaksiBuku> <<override>>                                     |
+| + ubah(item: TransaksiBuku): void <<override>>                                       |
+| + hapus(id: Integer): void <<override>>                                              |
+| + ambilRiwayat(idAnggota: String): List<TransaksiBuku>                               |
+| + cariTransaksiAktif(idAnggota: String, kodeEksemplar: String): TransaksiBuku        |
+| + selesaikanTransaksi(idTransaksi: int, tanggalKembali: Date): void                  |
++--------------------------------------------------------------------------------------+
+
+
+
+========================================================================================
+                        PACKAGE: perpustakaan.service
+========================================================================================
+
+<<Facade>>
++--------------------------------------------------------------------------------------+
+|                                 PerpustakaanService                                  |
++--------------------------------------------------------------------------------------+
+| - bukuDAO: BukuDAO                                                                   |
+| - anggotaDAO: AnggotaDAO                                                             |
+| - petugasDAO: PetugasDAO                                                             |
+| - transaksiDAO: TransaksiDAO                                                         |
++--------------------------------------------------------------------------------------+
+| + PerpustakaanService()                                                              |
+|                                                                                      |
+| << Operasi Transaksional & Logika Bisnis >>                                          |
+| + prosesPeminjaman(idAnggota: String, kodeEksemplar: String, idPetugas: String,      |
+|                    tglPinjam: Date, tglHarusKembali: Date): boolean                  |
+| + prosesPengembalian(idTransaksi: int, tanggalKembali: Date): boolean                |
+| + hitungDendaPeminjaman(idTransaksi: int): double                                    |
+|                                                                                      |
+| << Delegasi Modul Buku >>                                                            |
+| + tambahBuku(buku: Buku): void                                                       |
+| + ubahBuku(buku: Buku): void                                                         |
+| + hapusBuku(kodeEksemplar: String): void                                             |
+| + ambilSemuaBuku(): List<Buku>                                                       |
+| + cariBuku(kodeEksemplar: String): Buku                                              |
+|                                                                                      |
+| << Delegasi Modul Anggota >>                                                         |
+| + tambahAnggota(anggota: Anggota): void                                              |
+| + ubahAnggota(anggota: Anggota): void                                                |
+| + hapusAnggota(idAnggota: String): void                                              |
+| + ambilSemuaAnggota(): List<Anggota>                                                 |
+| + cariAnggota(idAnggota: String): Anggota                                            |
+|                                                                                      |
+| << Delegasi Modul Petugas & Keamanan >>                                              |
+| + loginPetugas(username: String, pass: String): boolean                              |
+| + tambahPetugas(petugas: Petugas): void                                              |
+| + ubahPetugas(petugas: Petugas): void                                                |
+| + hapusPetugas(idPetugas: String): void                                              |
+| + ambilSemuaPetugas(): List<Petugas>                                                 |
+| + cariPetugas(idPetugas: String): Petugas                                            |
+|                                                                                      |
+| << Delegasi Modul Transaksi >>                                                       |
+| + ambilSemuaTransaksi(): List<TransaksiBuku>                                         |
+| + ambilRiwayatTransaksiAnggota(idAnggota: String): List<TransaksiBuku>               |
++--------------------------------------------------------------------------------------+
+
+
+
+========================================================================================
+                            PACKAGE: perpustakaan.view
+========================================================================================
+
+<<JFrame>>
++--------------------------------------------------------------------------------------+
+|                                   AplikasiCRUDGUI                                    |
++--------------------------------------------------------------------------------------+
+| - service: PerpustakaanService                                                       | <-- Instance Utama (Facade)
+| - tabbedPane: JTabbedPane                                                            |
+| - panelBuku: PanelBuku                                                               |
+| - panelAnggota: PanelAnggota                                                         |
+| - panelPetugas: PanelPetugas                                                         |
+| - panelTransaksi: PanelTransaksi                                                     |
++--------------------------------------------------------------------------------------+
+| + AplikasiCRUDGUI()                                                                  |
+| - initFrame(): void                                                                  |
++--------------------------------------------------------------------------------------+
+           |
+           | (Memuat komponen modul independen dengan Dependency Injection)
+           v
+
+<<Abstract>> <<JPanel>>
++--------------------------------------------------------------------------------------+
+|                               AbstractCRUDPanel<T>                                   | << Generics Tipe Data Model
++--------------------------------------------------------------------------------------+
+| # service: PerpustakaanService                                                       | <-- Protected, diwariskan ke child
+| # tableModel: DefaultTableModel                                                      | <-- Protected
+| # tabelData: JTable                                                                  | <-- Protected
+| # btnTambah: JButton                                                                 | <-- Komponen Standard Terpusat
+| # btnUbah: JButton                                                                   | <-- Komponen Standard Terpusat
+| # btnHapus: JButton                                                                  | <-- Komponen Standard Terpusat
+| # btnRefresh: JButton                                                                | <-- Komponen Standard Terpusat
+| # btnCari: JButton                                                                   | <-- Komponen Standard Terpusat
+| # txtCari: JTextField                                                                | <-- Komponen Standard Terpusat
+| # panelFormUtama: JPanel                                                             | <-- Wadah Dinamis untuk Form
++--------------------------------------------------------------------------------------+
+| + AbstractCRUDPanel(service: PerpustakaanService)                                    |
+| - initBaseComponents(): void                                                         | <-- Mengatur layout tabel & tombol standar
+| # setupBaseActionListeners(): void                                                   | <-- Listener bawaan (Cari, Refresh)
+|                                                                                      |
+| << Abstract Methods (Wajib diimplementasikan oleh Panel Anak) >>                     |
+| # abstract initFormComponents(formPanel: JPanel): void                               | <-- Menyusun textfield/combobox ke dalam panelFormUtama
+| # abstract loadData(): void                                                          | <-- Mengisi data ke tableModel
+| # abstract bersihkanForm(): void                                                     | <-- Mengosongkan textfield/combobox
+| # abstract isiFormDariTabel(row: int): void                                          | <-- Mengambil data baris yang diklik untuk dimasukkan ke form
++--------------------------------------------------------------------------------------+
+           ^
+           | <<extends AbstractCRUDPanel<Model>>>
+           |
++----------+---------------------------------------------------------------------------+
+|
+| <<JPanel>>
++--------------------------------------------------------------------------------------+
+|                                     PanelBuku                                        | <<extends AbstractCRUDPanel<Buku>>>
++--------------------------------------------------------------------------------------+
+| - txtKodeEksemplar: JTextField                                                       |
+| - txtJudul: JTextField                                                               |
+| - txtPengarang: JTextField                                                           |
+| - txtPenerbit: JTextField                                                            |
+| - txtTempatTerbit: JTextField                                                        |
+| - cbStatus: JComboBox<String>                                                        |
++--------------------------------------------------------------------------------------+
+| + PanelBuku(service: PerpustakaanService)                                            |
+| # initFormComponents(formPanel: JPanel): void <<override>>                           |
+| # loadData(): void <<override>>                                                      |
+| # bersihkanForm(): void <<override>>                                                 |
+| # isiFormDariTabel(row: int): void <<override>>                                      |
+| - setupActionListenersBuku(): void                                                   | <-- Event khusus Tambah/Ubah/Hapus untuk tabel Buku
++--------------------------------------------------------------------------------------+
+|
+| <<JPanel>>
++--------------------------------------------------------------------------------------+
+|                                    PanelAnggota                                      | <<extends AbstractCRUDPanel<Anggota>>>
++--------------------------------------------------------------------------------------+
+| - txtIdAnggota: JTextField                                                           |
+| - txtNama: JTextField                                                                |
+| - txtAngkatan: JTextField                                                            |
+| - txtFakultas: JTextField                                                            |
+| - txtDepartemen: JTextField                                                          |
+| - txtProdi: JTextField                                                               |
+| - txtSeleksiMasuk: JTextField                                                        |
+| - cbStrata: JComboBox<String>                                                        |
++--------------------------------------------------------------------------------------+
+| + PanelAnggota(service: PerpustakaanService)                                         |
+| # initFormComponents(formPanel: JPanel): void <<override>>                           |
+| # loadData(): void <<override>>                                                      |
+| # bersihkanForm(): void <<override>>                                                 |
+| # isiFormDariTabel(row: int): void <<override>>                                      |
+| - setupActionListenersAnggota(): void                                                | <-- Event khusus Tambah/Ubah/Hapus untuk tabel Anggota
++--------------------------------------------------------------------------------------+
+|
+| <<JPanel>>
++--------------------------------------------------------------------------------------+
+|                                    PanelPetugas                                      | <<extends AbstractCRUDPanel<Petugas>>>
++--------------------------------------------------------------------------------------+
+| - txtNik: JTextField                                                                 |
+| - txtNama: JTextField                                                                |
+| - txtNoHp: JTextField                                                                |
+| - txtUsername: JTextField                                                            |
+| - txtPassword: JPasswordField                                                        |
++--------------------------------------------------------------------------------------+
+| + PanelPetugas(service: PerpustakaanService)                                         |
+| # initFormComponents(formPanel: JPanel): void <<override>>                           |
+| # loadData(): void <<override>>                                                      |
+| # bersihkanForm(): void <<override>>                                                 |
+| # isiFormDariTabel(row: int): void <<override>>                                      |
+| - setupActionListenersPetugas(): void                                                | <-- Event khusus Tambah/Ubah/Hapus untuk tabel Petugas
++--------------------------------------------------------------------------------------+
+|
+| <<JPanel>>
++--------------------------------------------------------------------------------------+
+|                                   PanelTransaksi                                     | <<extends AbstractCRUDPanel<TransaksiBuku>>>
++--------------------------------------------------------------------------------------+
+| - cbAnggota: JComboBox<Anggota>                                                      | <-- Object Binding
+| - cbBuku: JComboBox<Buku>                                                            | <-- Object Binding
+| - dateTanggalPinjam: JDateChooser                                                    | <-- Komponen Kalender Eksternal
+| - dateTanggalHarusKembali: JDateChooser                                              | <-- Komponen Kalender Eksternal
+| - dateTanggalKembali: JDateChooser                                                   | <-- Komponen Kalender Eksternal
++--------------------------------------------------------------------------------------+
+| + PanelTransaksi(service: PerpustakaanService)                                       |
+| # initFormComponents(formPanel: JPanel): void <<override>>                           |
+| # loadData(): void <<override>>                                                      |
+| # bersihkanForm(): void <<override>>                                                 |
+| # isiFormDariTabel(row: int): void <<override>>                                      |
+| - loadDataComboBox(): void                                                           | <-- Method khusus untuk memuat list Anggota & Buku ke ComboBox
+| - setupActionListenersTransaksi(): void                                              | <-- Event khusus Pinjam/Kembalikan
++--------------------------------------------------------------------------------------+
+
+
+========================================================================================
+                          PACKAGE: perpustakaan.util
+========================================================================================
+
+<<Singleton>>
++--------------------------------------------------------------------------------------+
+|                                    SessionManager                                    |
++--------------------------------------------------------------------------------------+
+| - static instance: SessionManager                                                    |
+| - petugasAktif: Petugas                                                              |
++--------------------------------------------------------------------------------------+
+| - SessionManager() <<private constructor>>                                           |
+| + static getInstance(): SessionManager                                               |
+| + setPetugasAktif(petugas: Petugas): void                                            |
+| + getPetugasAktif(): Petugas                                                         |
+| + clearSession(): void                                                               |
++--------------------------------------------------------------------------------------+
+
+<<Utility>>
++--------------------------------------------------------------------------------------+
+|                                   FormatPengecekan                                   |
++--------------------------------------------------------------------------------------+
+|                                                                                      |
++--------------------------------------------------------------------------------------+
+| + static parseTanggal(tanggalStr: String): java.util.Date                            |
+| + static formatTanggal(tanggal: java.util.Date): String                              |
++--------------------------------------------------------------------------------------+
+
+
+
+========================================================================================
+                          PACKAGE: perpustakaan.main
+========================================================================================
+
++--------------------------------------------------------------------------------------+
+|                                         Main                                         |
++--------------------------------------------------------------------------------------+
+|                                                                                      |
++--------------------------------------------------------------------------------------+
+| + static main(args: String[]): void                                                  |
++--------------------------------------------------------------------------------------+
+           |
+           | (Entry Point: Menjalankan UI Utama)
+           v
+    [AplikasiCRUDGUI]
+
+
+
+========================================================================================
+                               PETA RELASI DATABASE (ERD)
+========================================================================================
+
+  +-------------------+               +-------------------------+               +-------------------+
+  |      PETUGAS      |               |     TRANSAKSI_BUKU      |               |      ANGGOTA      |
+  +-------------------+               +-------------------------+               +-------------------+
+  | PK | nik          |<------------->| PK | id_transaksi       |               | PK | id_anggota   |
+  |    | nama         |               | FK | id_anggota         |<------------->|    | nama         |
+  |    | no_hp        |               | FK | kode_eksemplar     |               |    | angkatan     |
+  |    | username     |               | FK | nik                |               |    | fakultas     |
+  |    | password     |               |    | tanggal_pinjam     |               |    | departemen   |
+  +-------------------+               |    | tgl_harus_kembali  |               |    | strata       |
+                                      |    | tanggal_kembali    |               |    | prodi        |
+                                      |    | status             |               |    | seleksi_masuk|
+                                      +-------------------------+               +-------------------+
+                                                   ^
+                                                   |
+                                      +------------+------------+
+                                      |          BUKU           |
+                                      +-------------------------+
+                                      | PK | kode_eksemplar     |
+                                      |    | judul              |
+                                      |    | pengarang          |
+                                      |    | penerbit           |
+                                      |    | tempat_terbit      |
+                                      |    | status             |
+                                      +-------------------------+
