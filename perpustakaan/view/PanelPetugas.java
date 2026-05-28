@@ -81,6 +81,75 @@ public class PanelPetugas extends AbstractCRUDPanel<Petugas> {
     }
 
     @Override
+    protected void isiFormDariTabel(int row) {
+        txtNik.setText(tableModel.getValueAt(row, 0).toString());
+        txtNik.setEditable(false); // KUNCI NIK agar tidak diubah saat Update
+        
+        txtNama.setText(tableModel.getValueAt(row, 1).toString());
+        txtNoHp.setText(tableModel.getValueAt(row, 2).toString());
+        txtUsername.setText(tableModel.getValueAt(row, 3).toString());
+        
+        // Kosongkan form password agar user mengetik ulang jika ingin meng-update
+        txtPassword.setText(""); 
+    }
 
-    // TODO: lengkapi method dan validasi lanjutan
+    private void setupActionListenersPetugas() {
+        btnTambah.addActionListener(e -> {
+            if (txtNik.getText().trim().isEmpty() || txtUsername.getText().trim().isEmpty() || txtPassword.getPassword().length == 0) {
+                JOptionPane.showMessageDialog(this, "NIK, Username, dan Password wajib diisi!", "Validasi Gagal", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            Petugas p = new Petugas(
+                    txtNik.getText().trim(),
+                    txtNama.getText().trim(),
+                    txtNoHp.getText().trim(),
+                    txtUsername.getText().trim(),
+                    new String(txtPassword.getPassword())
+            );
+
+            service.tambahPetugas(p);
+            loadData();
+            bersihkanForm();
+        });
+
+        btnUbah.addActionListener(e -> {
+            if (tabelData.getSelectedRow() == -1) {
+                JOptionPane.showMessageDialog(this, "Pilih data petugas yang ingin diubah terlebih dahulu!");
+                return;
+            }
+            
+            if (txtPassword.getPassword().length == 0) {
+                 JOptionPane.showMessageDialog(this, "Silakan masukkan password (baru/lama) untuk memvalidasi perubahan.", "Peringatan", JOptionPane.WARNING_MESSAGE);
+                 return;
+            }
+
+            Petugas p = new Petugas(
+                    txtNik.getText().trim(), // Menggunakan NIK lama yang dikunci
+                    txtNama.getText().trim(),
+                    txtNoHp.getText().trim(),
+                    txtUsername.getText().trim(),
+                    new String(txtPassword.getPassword())
+            );
+
+            service.ubahPetugas(p);
+            loadData();
+            bersihkanForm();
+        });
+
+        btnHapus.addActionListener(e -> {
+            if (tabelData.getSelectedRow() == -1) {
+                JOptionPane.showMessageDialog(this, "Pilih data petugas yang ingin dihapus terlebih dahulu!");
+                return;
+            }
+
+            int confirm = JOptionPane.showConfirmDialog(this, "Yakin ingin menghapus Petugas ini?", "Konfirmasi", JOptionPane.YES_NO_OPTION);
+            if (confirm == JOptionPane.YES_OPTION) {
+                String nik = txtNik.getText().trim();
+                service.hapusPetugas(nik);
+                loadData();
+                bersihkanForm();
+            }
+        });
+    }
 }

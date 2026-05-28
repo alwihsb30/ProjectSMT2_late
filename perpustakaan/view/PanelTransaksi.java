@@ -69,6 +69,74 @@ public class PanelTransaksi extends AbstractCRUDPanel<TransaksiBuku> {
         cbAnggota.setEnabled(true); cbBuku.setEnabled(true);
         dateTanggalPinjam.setEnabled(true); dateTanggalHarusKembali.setEnabled(true);
         tabelData.clearSelection();
+    }
 
-    // TODO: lengkapi method dan validasi lanjutan
+    @Override
+    protected void isiFormDariTabel(int row) {
+        int idTransaksi = (Integer) tableModel.getValueAt(row, 0);
+        TransaksiBuku tr = null;
+        for (TransaksiBuku t : service.ambilSemuaTransaksi()) {
+            if (t.getIdTransaksi() == idTransaksi) { tr = t; break; }
+        }
+        if (tr != null) {
+            dateTanggalPinjam.setDate(tr.getTanggalPinjam());
+            dateTanggalHarusKembali.setDate(tr.getTanggalHarusKembali());
+            dateTanggalKembali.setDate(tr.getTanggalKembali());
+            cbAnggota.setSelectedItem(tr.getAnggota());
+            cbBuku.setSelectedItem(tr.getBuku());
+        }
+        cbAnggota.setEnabled(false); cbBuku.setEnabled(false);
+        dateTanggalPinjam.setEnabled(false); dateTanggalHarusKembali.setEnabled(false);
+    }
+
+    private void loadDataComboBox() {
+        cbAnggota.removeAllItems(); 
+        cbBuku.removeAllItems();
+        
+        for (Anggota a : service.ambilSemuaAnggota()) {
+            cbAnggota.addItem(a);        
+        }
+        for (Buku b : service.ambilSemuaBuku()) {
+            // PERBAIKAN: Hanya tampilkan buku yang bisa dipinjam
+            if (b.getStatus() == perpustakaan.model.StatusItem.TERSEDIA) {
+                cbBuku.addItem(b);
+            }
+        }
+    }
+
+    private void setupActionListenersTransaksi() {
+        btnTambah.addActionListener(e -> {
+            Anggota a = (Anggota) cbAnggota.getSelectedItem();
+            Buku b = (Buku) cbBuku.getSelectedItem();
+            var pet = SessionManager.getInstance().getPetugasAktif();
+
+            // PERBAIKAN: Jangan pakai Dummy jika DB tidak punya data ini. 
+            // Solusi aman sementara untuk testing: pastikan ambil petugas pertama dari DB
+            if (pet == null) {
+                var daftarPetugas = service.ambilSemuaPetugas();
+                if(daftarPetugas.isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "Data Petugas di Database kosong! Tambahkan petugas dulu.", "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                pet = daftarPetugas.get(0); // Ambil petugas asli dari DB
+                SessionManager.getInstance().setPetugasAktif(pet);
+            }
+
+            if (a == null || b == null || dateTanggalPinjam.getDate() == null || dateTanggalHarusKembali.getDate() == null) {
+                JOptionPane.showMessageDialog(this, "Kelengkapan data input belum terpenuhi!", "Validasi Gagal", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            boolean sukses = service.prosesPeminjaman(a.getId(), b.getKodeEksemplar(), pet.getId(), dateTanggalPinjam.getDate(), dateTanggalHarusKembali.getDate());
+            if (sukses) {
+                JOptionPane.showMessageDialog(this, "Peminjaman berhasil disimpan!");
+                loadData(); 
+                bersihkanForm();
+                loadDataComboBox(); // PERBAIKAN: Refresh combobox agar buku yang baru dipinjam hilang dari daftar
+            } else {
+                // Ubah pesan error menjadi lebih umum karena gagal bisa dari ID Anggota/Petugas/Buku
+                JOptionPane.showMessageDialog(this, "Transaksi Gagal! Pastikan data Anggota, Buku, dan Petugas valid di Database.", "Error Peminjaman", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+    }
 }
